@@ -1,0 +1,37 @@
+# How factorium gates AdminPilot: gate.sh is the one definition of "may land"
+# (`agent-xcode help hand-in`).
+[gate]
+fast = "./gate.sh"
+# About twice what `./gate.sh` takes cold, and never under 600: twice a short
+# gate is a limit one slow download breaks. Cold is an empty .build and the
+# package cache filled, timed under `factorium worker exclusive` at the load
+# this host's gates run at: a limit timed on a quiet host is outgrown once
+# gates run side by side. It also covers, with room to spare, the slowest gate
+# of the recent landings, where there are any (`factorium issue show
+# <checkout> <n> --steps`, `ran_ms` of each of `landings`' `gates`): one cold
+# run can be faster than an ordinary landing. Time it, set it so, and write
+# here the times measured and the load with its unit: factorium's `load` is
+# the load average in % of the cores, `uptime`'s the bare average.
+fast_limit = 900
+# Records a command rewrites whole: on a merge conflict take either side and
+# run it again.
+regenerated = [".slimfit/baseline.json", ".docfit/baseline.json"]
+
+# A release, as `agent-xcode release --help` says: the gate run drawing every
+# language (RENDER_LANGUAGES=all), refused on a red; the version stamped into
+# project.yml, archived, exported for App Store Connect and uploaded to
+# TestFlight, waited on until processed. Review and the App Store are a
+# person's to click in App Store Connect. The credentials come from the
+# optokens profile apple-dev-signing, never from the repository.
+[cut]
+steps = ['(eval "$(optokens env apple-dev-signing)"; agent-xcode release $FACTORIUM_VERSION)']
+limit = 3600
+
+# What finds debt, not regressions: each fit files its tasks as issues here,
+# agent-xcode its own, an older skeleton's files among them as one
+# `agent-xcode upgrade` task (`agent-xcode next --help`), and lightbox what is
+# missing of the app's pictures and flows (`lightbox next --help`).
+[idle]
+tasks = "slimfit --version && truefit --version && docfit --version && agent-xcode --version && lightbox --version && slimfit next --all && truefit next --all && docfit next --all && agent-xcode next --all && lightbox next --all"
+every = 86400
+limit = 3600

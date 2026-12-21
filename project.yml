@@ -1,0 +1,76 @@
+# What AdminPilot's targets, settings, schemes and packages are, and their one
+# home: `xcodegen generate` makes AdminPilot.xcodeproj from it, never committed
+# (`agent-xcode help shape`). The deployment targets here are the ones
+# Packages/AdminPilotKit/Package.swift names (`agent-xcode help platforms`).
+name: AdminPilot
+options:
+  bundleIdPrefix: io.github.sunfmin
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+  # The catalog's sourceLanguage (`agent-xcode help l10n`).
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    GENERATE_INFOPLIST_FILE: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # A symbol for each key of Apps/Shared/Localizable.xcstrings, which the
+    # views name their words by (`agent-xcode help l10n`).
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+packages:
+  AdminPilotKit:
+    path: Packages/AdminPilotKit
+  # The render harness, pinned to a commit of agent-xcode (`agent-xcode help render`).
+  AgentXcodeRuntime:
+    url: https://github.com/sunfmin/agent-xcode
+    revision: 53244768b015f585f35d2541f54af8227bc4f0c7
+targets:
+# Each app target's icon is Apps/Icon/AppIcon.icon, an Icon Composer file
+# Xcode compiles into the icons and CFBundleIconName App Store Connect asks for.
+  AdminPilotMac:
+    productName: AdminPilot
+    type: application
+    platform: macOS
+    sources:
+      - Apps/macOS
+      - Apps/Icon
+      - Apps/Shared
+    dependencies:
+      - package: AdminPilotKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.sunfmin.adminpilot
+        PRODUCT_MODULE_NAME: AdminPilotMac
+        PRODUCT_NAME: AdminPilot
+        INFOPLIST_KEY_LSUIElement: YES
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  AdminPilotMacRenderTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests/Render/macOS, Tests/Render/Layout]
+    dependencies:
+      - target: AdminPilotMac
+      - package: AdminPilotKit
+      - package: AgentXcodeRuntime
+        product: AgentXcodeRenderTesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.sunfmin.adminpilot.mac-render-tests
+# One scheme per platform, its test action every test target the gate runs,
+# the package's too (`agent-xcode help shape`).
+schemes:
+  AdminPilotMac:
+    build:
+      targets:
+        AdminPilotMac: all
+    test:
+      targets:
+        - AdminPilotMacRenderTests
+        - package: AdminPilotKit/AdminPilotKitTests
