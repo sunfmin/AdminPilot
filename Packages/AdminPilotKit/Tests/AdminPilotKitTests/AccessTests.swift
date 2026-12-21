@@ -146,3 +146,33 @@ private let timed = granted + "\nAdministrator privileges expire in 4 minutes\n"
     #expect(await session.perform(.unlock("Running Application")) == false)
     #expect(requests == 1)
 }
+
+@MainActor
+@Test func toggleChoosesFromFreshAccessAndChecksBothDirections() async {
+    var current = Access.standard
+    var changes: [AccessAction.Plan] = []
+    let session = Session(read: { current }, change: { plan in
+        changes.append(plan)
+        current = plan == .revert ? .standard : .admin(.minutes(5))
+        return true
+    })
+    #expect(await session.toggle(reason: nil) == false)
+    #expect(await session.toggle(reason: "Running Application"))
+    #expect(session.access == .admin(.minutes(5)))
+    #expect(await session.toggle(reason: nil))
+    #expect(session.access == .standard)
+    current = .admin(.until(now.addingTimeInterval(45)))
+    #expect(await session.toggle(reason: "Running Application"))
+    current = .admin(.unspecified)
+    #expect(await session.toggle(reason: "Running Application") == false)
+    current = .unavailable
+    #expect(await session.toggle(reason: "Running Application") == false)
+    #expect(changes == [.request(.unlock("Running Application")), .revert, .revert])
+}
+
+@MainActor
+@Test func anUnverifiedReturnCannotReportSuccess() async {
+    let session = Session(read: { .admin(.minutes(2)) }, change: { _ in true })
+    #expect(await session.toggle(reason: nil) == false)
+    #expect(session.access == .admin(.minutes(2)))
+}

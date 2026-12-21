@@ -57,9 +57,9 @@ struct PanelRenderTests {
 
 @MainActor
 @Test(arguments: ["click", "shortcut"])
-func oneGestureUsesTheConfiguredReason(_ gesture: String) async {
+func bothGesturesToggleWithTheConfiguredReason(_ gesture: String) async throws {
     var changes: [AccessAction.Plan] = []
-    let session = Session(read: { changes.isEmpty ? .standard : .admin(.minutes(5)) }, change: {
+    let session = Session(read: { changes.count.isMultiple(of: 2) ? .standard : .admin(.minutes(5)) }, change: {
         changes.append($0)
         return true
     })
@@ -67,9 +67,42 @@ func oneGestureUsesTheConfiguredReason(_ gesture: String) async {
     let button = NSButton()
     delegate.configureButton(button)
     await session.refresh()
+    let rightClick = try #require(NSEvent.mouseEvent(with: .rightMouseUp, location: .zero,
+        modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 1, clickCount: 1, pressure: 0))
+    delegate.handleClick(rightClick)
+    #expect(delegate.actionTask == nil)
     #expect(changes.isEmpty)
     if gesture == "click" { button.performClick(nil) } else { delegate.shortcutPressed() }
     await delegate.actionTask?.value
     #expect(changes == [.request(.unlock("Running Application "))])
     #expect(session.access == .admin(.minutes(5)))
+    delegate.handleClick(rightClick)
+    #expect(delegate.actionTask == nil)
+    if gesture == "click" { button.performClick(nil) } else { delegate.shortcutPressed() }
+    await delegate.actionTask?.value
+    #expect(changes == [.request(.unlock("Running Application ")), .revert])
+    #expect(session.access == .standard)
+}
+
+extension PanelRenderTests {
+    @Test(arguments: languages, ["light", "dark"])
+    func notice(_ language: String, _ theme: String) async {
+        for (state, access, message) in [
+            ("granted", Access.admin(.minutes(5)), LocalizedStringResource.switchedAdmin),
+            ("returned", .standard, .switchedStandard),
+            ("failed", .unavailable, .noSwitch)
+        ] {
+            let rendered = await render(
+                "notice-\(state)-\(theme)-\(language)", size: AccessNotice.size,
+                style: theme == "dark" ? .dark : .light, into: pictures,
+                shows: Shows(screen: "notice", state: state, variants: ["language": language]),
+                of: {
+                    let notice = AccessNotice()
+                    notice.display(access, locale: Locale(identifier: language))
+                    return notice
+                })
+            #expect(rendered.says(word(message, in: language)))
+            expectLaidOut(rendered, in: AccessNotice.size, controls: [], minimumControl: nil)
+        }
+    }
 }

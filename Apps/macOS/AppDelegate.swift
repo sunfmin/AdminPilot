@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem?
     private lazy var panel = Panel { [weak self] command in self?.handle(command) }
     private let popover = NSPopover()
+    private let notice = AccessNotice()
     private let session: Session
     private(set) var actionTask: Task<Void, Never>?
     private var shortcut = false
@@ -115,20 +116,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         button?.title = clock
         let name = String(localized: .appName)
-        let help = session.access == .standard && reason != nil
-            ? String(localized: .oneClick(reason ?? "")) : name
+        let help: String = switch session.access {
+        case .standard: reason.map { String(localized: .oneClick($0)) } ?? name
+        case .admin(.minutes), .admin(.until): String(localized: .returnHint)
+        default: name
+        }
         button?.toolTip = help
         button?.setAccessibilityLabel(help + " " + clock)
         panel.display(session.access, busy: session.busy, login: SMAppService.mainApp.status == .enabled,
                       shortcut: shortcut)
     }
 
-    @objc private func clicked() {
-        let event = NSApp.currentEvent
+    @objc private func clicked() { handleClick(NSApp.currentEvent) }
+
+    func handleClick(_ event: NSEvent?) {
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
-            showPanel()
-        } else if popover.isShown {
-            popover.performClose(nil)
+            if popover.isShown { popover.performClose(nil) } else { showPanel() }
         } else {
             shortcutPressed()
         }
@@ -143,17 +146,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func shortcutPressed() {
-        guard !session.busy else { return }
-        guard session.access == .standard else { showPanel(); return }
-        guard let reason else { openPrivileges(); return }
-        perform(.unlock(reason))
+        guard actionTask == nil else { return }
+        popover.performClose(nil)
+        item?.button?.image = NSImage(systemSymbolName: "hourglass", accessibilityDescription: nil)
+        actionTask = Task {
+            defer { actionTask = nil }
+            let success = await session.toggle(reason: reason)
+            draw()
+            notice.display(success ? session.access : .unavailable)
+            if item != nil { notice.presentBriefly() }
+        }
     }
 
     private func handle(_ command: Panel.Command) {
         switch command {
         case .primary:
             switch session.access {
-            case .standard: shortcutPressed()
+            case .standard:
+                if let reason { perform(.unlock(reason)) } else { openPrivileges() }
             case .admin(.unspecified): openPrivileges()
             case .admin: perform(.revert)
             case .unavailable: refresh()

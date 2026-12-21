@@ -22,13 +22,24 @@ public final class Session {
         refreshing = false
     }
 
-    /// The result gates the continuation, including when authentication was cancelled.
+    /// Pick the direction from the signed status read inside the same serialized operation.
+    public func toggle(reason: String?) async -> Bool {
+        await perform { access in
+            access == .standard ? reason.map(AccessAction.unlock) : .revert
+        }
+    }
+
     public func perform(_ action: AccessAction) async -> Bool {
+        await perform { _ in action }
+    }
+
+    private func perform(_ choose: (Access) -> AccessAction?) async -> Bool {
         guard !busy else { return false }
         busy = true
         revision += 1
         defer { busy = false }
         access = await read()
+        guard let action = choose(access) else { return false }
         let plan = action.plan(for: access)
         switch plan {
         case .stop: return false
