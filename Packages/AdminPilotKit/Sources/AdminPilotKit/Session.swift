@@ -1,7 +1,5 @@
-import Observation
-
 /// A refresh in flight when an action starts must never overwrite the verified result.
-@MainActor @Observable
+@MainActor
 public final class Session {
     public private(set) var access = Access.unavailable
     public private(set) var busy = false

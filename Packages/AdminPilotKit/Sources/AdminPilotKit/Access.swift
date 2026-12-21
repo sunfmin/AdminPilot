@@ -42,15 +42,23 @@ public enum Access: Equatable, Sendable {
     }
 }
 
-public enum AccessAction: Sendable {
-    case install, update, revert
+public enum AccessAction: Equatable, Sendable {
+    case unlock(String), install, update, revert
 
     public enum Plan: Equatable, Sendable {
         case stop, proceed, request(AccessAction), revert
     }
 
+    public static func quickReason(_ presets: [String], selected: String?) -> String? {
+        if let selected, presets.contains(selected) { return selected }
+        let running = "Running Application"
+        if presets.isEmpty { return running }
+        return presets.first { $0.trimmingCharacters(in: .whitespacesAndNewlines) == running }
+    }
+
     public var reason: String? {
         switch self {
+        case .unlock(let reason): reason
         case .install: "Install Software"
         case .update: "Update System"
         case .revert: nil
@@ -67,8 +75,6 @@ public enum AccessAction: Sendable {
     }
 
     public func completed(after verified: Access) -> Bool {
-        if self == .revert { return verified == .standard }
-        if case .admin = verified { return true }
-        return false
+        self == .revert ? verified == .standard : plan(for: verified) == .proceed
     }
 }

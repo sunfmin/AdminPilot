@@ -97,7 +97,7 @@ private let timed = granted + "\nAdministrator privileges expire in 4 minutes\n"
 }
 
 @MainActor
-@Test func aCompetingRequestAndStaleRefreshCannotOverrideAnAction() async {
+@Test(.timeLimit(.minutes(1))) func aCompetingRequestAndStaleRefreshCannotOverrideAnAction() async {
     var pendingRead: CheckedContinuation<Access, Never>?
     var pendingChange: CheckedContinuation<Bool, Never>?
     var reads = 0
@@ -117,4 +117,32 @@ private let timed = granted + "\nAdministrator privileges expire in 4 minutes\n"
     pendingRead?.resume(returning: .standard)
     await refresh.value
     #expect(session.access == .admin(.minutes(1)))
+}
+
+@Test func quickRequestUsesAnAvailableReasonAndRejectsStalePreferences() {
+    let options = ["Install Software", "Running Application ", "Update System"]
+    #expect(AccessAction.quickReason(options, selected: nil) == "Running Application ")
+    #expect(AccessAction.quickReason(options, selected: "Update System") == "Update System")
+    #expect(AccessAction.quickReason(["Update Software"], selected: "Update System") == nil)
+    #expect(AccessAction.quickReason([], selected: nil) == "Running Application")
+    #expect(AccessAction.unlock("Update Software").reason == "Update Software")
+}
+
+@MainActor
+@Test func aSingleGestureRequestsOnceAndNeverRenewsOrRevokes() async {
+    var requests = 0
+    var current = Access.standard
+    let session = Session(read: { current }, change: { plan in
+        #expect(plan == .request(.unlock("Running Application")))
+        requests += 1
+        current = .admin(.minutes(5))
+        return true
+    })
+    #expect(await session.perform(.unlock("Running Application")))
+    #expect(await session.perform(.unlock("Running Application")))
+    current = .admin(.unspecified)
+    #expect(await session.perform(.unlock("Running Application")))
+    current = .unavailable
+    #expect(await session.perform(.unlock("Running Application")) == false)
+    #expect(requests == 1)
 }

@@ -1,0 +1,7 @@
+# What AdminPilot chose at `agent-xcode new`, and the skeleton it was made from
+# (`agent-xcode new --help`).
+name = "AdminPilot"
+platforms = ["macos"]
+ui = "native"
+with = ["l10n"]
+skeleton = 41

@@ -1,0 +1,6 @@
+[[role]]
+name = "ios-app-coder"
+source = "felix"
+url = "https://github.com/sunfmin/lore"
+rev = "1777884b2a8aaeca0f5842f3f7e877c5145bd002"
+into = ["claude-code"]
