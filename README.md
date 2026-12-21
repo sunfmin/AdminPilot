@@ -1,8 +1,8 @@
 # AdminPilot
 
-**Click the shield once or press ⌃⌥⌘A** to request administrator access through [SAP Privileges](https://github.com/SAP/macOS-enterprise-privileges). The menu bar shows the time left. Right-click the shield to change the reason, return access early, or manage startup.
+**Click the shield or press ⌃⌥⌘A** to request administrator access through [SAP Privileges](https://github.com/SAP/macOS-enterprise-privileges). Click or press again to return to standard access. A brief banner shows the result. Right-click the shield to open the menu.
 
-**单击菜单栏盾牌，或按一次 ⌃⌥⌘A** 即可申请管理员权限。右键可更换申请理由、提前归还权限、设置登录时启动。已有权限时只显示状态。验证和时限由 Privileges 管理。
+**单击菜单栏盾牌，或按一次 ⌃⌥⌘A** 即可申请管理员权限。再点或再按一次，恢复普通用户。提示在两秒后自动消失。右键打开菜单，可更换申请理由、设置登录时启动。验证和时限由 Privileges 管理。
 
 <img src="docs/standard.png" width="338" alt="Standard account with the one-click reason picker"> <img src="docs/timed.png" width="338" alt="Timed administrator session in Simplified Chinese">
 
@@ -20,8 +20,8 @@ This builds a locally signed, unnotarized app in your Applications folder, links
 
 ## What a click does
 
-- A standard account requests access with the selected reason. The default is “Running Application”. Choose a reason that describes your task. If your organization provides other presets only, choose one first or use the Privileges window that opens. The reason can appear in your organization's audit log.
-- An administrator sees the panel. No renewal is requested. Early return is available only for timed sessions. A precise countdown appears when the Privileges agent's expiry agrees with its command-line tool.
+- A standard account requests access with the selected reason. The default is “Running Application”. Choose a reason that describes your task. If your organization provides other presets only, right-click and choose one first. The reason can appear in your organization's audit log.
+- With timed access the same gesture returns you to standard access. The app leaves accounts without a reported expiry unchanged. A precise countdown appears when the Privileges agent's expiry agrees with its command-line tool.
 - **Install a package** and **Software Update** request access when needed with “Install Software” and “Update System”. After verification they open Installer or System Settings. You still control installation.
 - In an interactive terminal, run `apsudo command [arguments]`. Privileges handles any reason and authentication prompts. The command goes to system sudo after a membership check. Shell startup files and sudo stay unchanged.
 
