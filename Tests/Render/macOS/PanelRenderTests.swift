@@ -56,6 +56,17 @@ struct PanelRenderTests {
 }
 
 @MainActor
+@Test func menuBarShieldFitsTheStatusBar() throws {
+    let session = Session(read: { .standard }, change: { _ in false })
+    let button = NSButton()
+    AppDelegate(session: session, presets: []).configureButton(button)
+    let shield = try #require(NSImage(systemSymbolName: "lock.shield", accessibilityDescription: nil))
+    let configuration = try #require(button.symbolConfiguration)
+    let image = try #require(shield.withSymbolConfiguration(configuration))
+    #expect((18...21).contains(image.size.height))
+}
+
+@MainActor
 @Test(arguments: ["click", "shortcut"])
 func bothGesturesToggleWithTheConfiguredReason(_ gesture: String) async throws {
     var changes: [AccessAction.Plan] = []

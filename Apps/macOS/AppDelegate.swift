@@ -72,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func configureButton(_ button: NSButton) {
+        button.symbolConfiguration = .init(pointSize: 17, weight: .medium)
         button.target = self
         button.action = #selector(clicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
