@@ -6,9 +6,20 @@
 
 <img src="docs/standard.png" width="338" alt="Standard account with the one-click reason picker"> <img src="docs/timed.png" width="338" alt="Timed administrator session in Simplified Chinese">
 
+## Install with Homebrew
+
+Requires macOS 15 or later and SAP's signed Privileges app in /Applications. Tested with Privileges 2.6.0. If you previously built from source, remove the local copy and link as described below before switching.
+
+```sh
+brew install --cask sunfmin/tap/adminpilot
+open -a AdminPilot
+```
+
+The Cask installs the universal app and apsudo. Right-click the shield to enable Open at Login. To remove both, turn off Open at Login and run `brew uninstall --cask adminpilot`.
+
 ## Install from source
 
-Requires macOS 15 or later, Xcode 27, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and SAP's signed Privileges app in /Applications. Tested with Privileges 2.6.0.
+Building also requires Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 git clone https://github.com/sunfmin/AdminPilot.git
@@ -30,5 +41,7 @@ AdminPilot checks the SAP signature and console account before invoking Privileg
 ## Development
 
 `make test` runs the Swift package and shell tests. `./gate.sh` also checks the project and renders the AppKit panel in English and Simplified Chinese in both appearances. It needs jq plus agent-xcode, docfit, slimfit and truefit from the sunfmin/tap Homebrew tap. The tests simulate privilege changes and query a local SAP installation read-only when available.
+
+For a version tag matching project.yml, [the tap workflow](https://github.com/sunfmin/homebrew-tap/blob/main/.github/workflows/release.yml) runs `packaging/release.sh`, signs and notarizes the app, and prepares the Cask update. Signing credentials stay in the tap.
 
 [MIT license](LICENSE) · Independent project, unaffiliated with SAP.
