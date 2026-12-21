@@ -15,8 +15,8 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     GENERATE_INFOPLIST_FILE: YES
-    MARKETING_VERSION: "0.1.2"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "0.1.3"
+    CURRENT_PROJECT_VERSION: "4"
     # A symbol for each key of Apps/Shared/Localizable.xcstrings, which the
     # views name their words by (`agent-xcode help l10n`).
     STRING_CATALOG_GENERATE_SYMBOLS: YES

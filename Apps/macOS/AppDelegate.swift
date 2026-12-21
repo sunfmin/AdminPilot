@@ -72,7 +72,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func configureButton(_ button: NSButton) {
-        button.symbolConfiguration = .init(pointSize: 17, weight: .medium)
         button.target = self
         button.action = #selector(clicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -98,6 +97,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func draw() {
+        if let button = item?.button { drawStatus(button) }
+        panel.display(session.access, busy: session.busy, login: SMAppService.mainApp.status == .enabled,
+                      shortcut: shortcut)
+    }
+
+    private func statusIcon(_ name: String) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 18, weight: .medium))
+    }
+
+    func drawStatus(_ button: NSButton) {
         let icon: String
         var clock = ""
         switch session.access {
@@ -111,21 +121,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 clock = session.access.clock(at: .now) ?? ""
             }
         }
-        let button = item?.button
-        button?.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
-        button?.imagePosition = clock.isEmpty ? .imageOnly : .imageLeading
-        button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-        button?.title = clock
+        button.image = statusIcon(icon)
+        button.imagePosition = clock.isEmpty ? .imageOnly : .imageLeading
+        button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        button.title = clock
         let name = String(localized: .appName)
         let help: String = switch session.access {
         case .standard: reason.map { String(localized: .oneClick($0)) } ?? name
         case .admin(.minutes), .admin(.until): String(localized: .returnHint)
         default: name
         }
-        button?.toolTip = help
-        button?.setAccessibilityLabel(help + " " + clock)
-        panel.display(session.access, busy: session.busy, login: SMAppService.mainApp.status == .enabled,
-                      shortcut: shortcut)
+        button.toolTip = help
+        button.setAccessibilityLabel(help + " " + clock)
     }
 
     @objc private func clicked() { handleClick(NSApp.currentEvent) }
@@ -149,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func shortcutPressed() {
         guard actionTask == nil else { return }
         popover.performClose(nil)
-        item?.button?.image = NSImage(systemSymbolName: "hourglass", accessibilityDescription: nil)
+        item?.button?.image = statusIcon("hourglass")
         actionTask = Task {
             defer { actionTask = nil }
             let success = await session.toggle(reason: reason)
@@ -212,7 +219,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defer { actionTask = nil }
             if case .unlock = action {
                 popover.performClose(nil)
-                item?.button?.image = NSImage(systemSymbolName: "hourglass", accessibilityDescription: nil)
+                item?.button?.image = statusIcon("hourglass")
             }
             panel.display(session.access, busy: true, login: SMAppService.mainApp.status == .enabled, shortcut: shortcut)
             let allowed = await session.perform(action)

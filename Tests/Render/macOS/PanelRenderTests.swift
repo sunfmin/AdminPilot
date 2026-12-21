@@ -56,14 +56,28 @@ struct PanelRenderTests {
 }
 
 @MainActor
-@Test func menuBarShieldFitsTheStatusBar() throws {
+@Test func menuBarShieldFitsTheStatusBar() async throws {
     let session = Session(read: { .standard }, change: { _ in false })
-    let button = NSButton()
-    AppDelegate(session: session, presets: []).configureButton(button)
-    let shield = try #require(NSImage(systemSymbolName: "lock.shield", accessibilityDescription: nil))
-    let configuration = try #require(button.symbolConfiguration)
-    let image = try #require(shield.withSymbolConfiguration(configuration))
-    #expect((18...21).contains(image.size.height))
+    await session.refresh()
+    let delegate = AppDelegate(session: session, presets: [])
+    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    defer { NSStatusBar.system.removeStatusItem(item) }
+    let button = try #require(item.button)
+    delegate.configureButton(button)
+    delegate.drawStatus(button)
+    button.layoutSubtreeIfNeeded()
+    let bitmap = try #require(button.bitmapImageRepForCachingDisplay(in: button.bounds))
+    button.cacheDisplay(in: button.bounds, to: bitmap)
+    // AppKit can ignore the button's symbol configuration. Measure the painted pixels.
+    var ink = CGRect.null
+    for x in 0..<bitmap.pixelsWide {
+        for y in 0..<bitmap.pixelsHigh where (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.4 {
+            ink = ink.union(CGRect(x: x, y: y, width: 1, height: 1))
+        }
+    }
+    let scale = CGFloat(bitmap.pixelsWide) / button.bounds.width
+    #expect((14...17).contains(ink.width / scale))
+    #expect((16...19).contains(ink.height / scale))
 }
 
 @MainActor
