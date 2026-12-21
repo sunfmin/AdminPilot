@@ -16,7 +16,7 @@ ln -s "$app/$integration" "$command_path"
 report=$(mktemp)
 trap 'rm -f "$report"' EXIT
 /usr/bin/open -g --stdout "$report" "$app" --args --enable-login-item
-for ((i=0; i<50; i++)); do
+for ((i=0; i<80; i++)); do
     if grep -q '^AdminPilot shortcut=' "$report"; then cat "$report"; exit 0; fi
     sleep 0.1
 done

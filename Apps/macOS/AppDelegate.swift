@@ -48,15 +48,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(statusChanged),
             name: Notification.Name("corp.sap.privileges.PrivilegesDidChange"), object: nil,
             suspensionBehavior: .deliverImmediately)
-        if CommandLine.arguments.contains("--enable-login-item") {
-            let service = SMAppService.mainApp
-            if service.status == .notRegistered { try? service.register() }
-            let result = "AdminPilot shortcut=\(shortcut) login=\(service.status == .enabled)\n"
-            FileHandle.standardOutput.write(Data(result.utf8))
-        }
         Timer.scheduledTimer(timeInterval: 1, target: self, selector: #selector(tick),
                              userInfo: nil, repeats: true).tolerance = 0.2
-        refresh()
+        refresh(installing: CommandLine.arguments.contains("--enable-login-item"))
+    }
+
+    private func finishInstall() {
+        let service = SMAppService.mainApp
+        var errorCode = ""
+        if service.status == .notRegistered || service.status == .notFound {
+            do { try service.register() }
+            catch { errorCode = " " + (error as NSError).domain + " " + String((error as NSError).code) }
+        }
+        let login: String = switch service.status {
+        case .enabled: "enabled"
+        case .requiresApproval: "approve in System Settings > General > Login Items"
+        case .notFound: "not found"
+        default: "not registered"
+        }
+        let result = "AdminPilot shortcut=\(shortcut) statusVerified=\(session.access != .unavailable) login=\(login)\(errorCode)\n"
+        FileHandle.standardOutput.write(Data(result.utf8))
     }
 
     func configureButton(_ button: NSButton) {
@@ -75,10 +86,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func refresh() {
+    private func refresh(installing: Bool = false) {
         refreshAfter = .now.addingTimeInterval(session.access == .standard ? 60 : 10)
         Task {
             await session.refresh()
+            if installing { finishInstall() }
             draw()
         }
     }
